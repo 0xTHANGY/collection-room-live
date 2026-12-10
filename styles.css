@@ -136,8 +136,10 @@ body:has(dialog[open]) { overflow: hidden; }
 .detail-copy { min-width: 0; padding: 2.4rem 1.6rem 1.6rem; }
 .detail-copy h2 { font-size: 2rem; }
 .detail-story { white-space: pre-wrap; overflow-wrap: anywhere; margin: 1rem 0 1.35rem; }
-.detail-info { border-top: 1px solid var(--line); padding-top: .85rem; font-size: .875rem; color: var(--muted); }
-.detail-info > div { display: grid; grid-template-columns: 3.4rem 1fr; gap: .45rem; margin-bottom: .3rem; }
+.detail-info { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: .45rem; border-top: 1px solid var(--line); padding-top: .85rem; font-size: .875rem; color: var(--muted); }
+.detail-info > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; margin-bottom: .3rem; }
+.detail-info dt { white-space: nowrap; }
+.detail-info dd { overflow-wrap: anywhere; }
 
 @media (max-width: 880px) {
   .shell { width: calc(100% - 3rem); }

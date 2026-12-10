@@ -1,64 +1,64 @@
-# 多人收藏房间
+# Collection Room
 
-打开公共房间，浏览大家上传的照片和故事。每位藏友都可以分享个人房间，或用二维码邀请访客投稿。初始房间为空。
+Open the public room to browse photos and stories shared by everyone. Each collector can share their personal room or invite guests to contribute using a QR code. The room starts empty.
 
-## 本地运行
+## Run locally
 
-在本目录执行：
+Run this command from this directory.
 
 ```sh
 python3 -m http.server 8000
 ```
 
-打开 [http://localhost:8000/index.html](http://localhost:8000/index.html)。`config.js` 任意一项留空即进入「本地演示模式」。两个登录按钮都建立本地会话，邮箱方式会模拟登录，同一邮箱可找回同一浏览器中的演示身份。照片压缩后以 data URL 保存在 localStorage，每张照片的压缩目标上限为 160 KiB。用相同协议、主机和端口打开第二个标签页，上传后会自动同步。两个标签页共享登录状态，隐身窗口有独立的演示数据。二维码库经 CDN 加载，生成二维码需要联网。
+Open [http://localhost:8000/index.html](http://localhost:8000/index.html). If either value in `config.js` is blank, the app runs in local demo mode. Both sign-in buttons start a local session. Email sign-in is simulated, and using the same email restores the same demo identity in that browser. Photos are compressed and stored as data URLs in localStorage, with a target size of at most 160 KiB per photo. Open a second tab with the same protocol, host, and port to see uploads sync automatically. The tabs share the same sign-in state. An incognito window has its own demo data. The QR code library loads from a CDN, so generating a QR code requires an internet connection.
 
-## 现场五分钟接入 Supabase
+## Connect Supabase in five minutes at the event
 
-1. 在 Supabase Dashboard 创建一个项目。打开 **SQL Editor**，运行 [schema.sql](./schema.sql) 全文。脚本可对同一套表结构重复执行。
-2. 在项目的 **Connect** 或 **Settings → API Keys** 找到 Project URL 和公开的 publishable key（旧项目也可用 `anon` key），填入 [config.js](./config.js) 的 `SUPABASE_URL` 和 `SUPABASE_ANON_KEY`。任何访问网页的人都能读取该文件，请只填公开密钥。
-3. 在 **Authentication → Sign In / Providers** 开启 **Anonymous Sign-Ins**。要演示邮件登录，也开启 **Email**，确认 Magic Link 模板使用 `{{ .ConfirmationURL }}`。Supabase 自带邮件服务只向项目组织的团队成员发信，且有很低的发送限额。面向外部访客发信需要自定义 SMTP。 [匿名登录](https://supabase.com/docs/guides/auth/auth-anonymous) · [邮件登录](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
-4. 在 **Authentication → URL Configuration** 将 **Site URL** 设为主要入口，如 `http://localhost:8000/index.html`。在 **Redirect URLs** 添加该入口和用于保留扫码目标的 `http://localhost:8000/index.html?returnTo=*`。使用其他主机、端口或子目录时按实际地址配置同样两项，线上扫码使用手机可访问的 HTTPS 地址。应用的邮件回跳保留扫码或上传路由。 [回跳地址](https://supabase.com/docs/guides/auth/redirect-urls)
-5. 刷新网页，用访客方式登录并发布一张有权公开的照片；在第二个浏览器确认公共房间会自动更新。发布后照片和内容均可公开访问。匿名身份依赖会话，退出或清除浏览器数据后通常无法找回。
+1. Create a project in the Supabase Dashboard. Open **SQL Editor** and run the entire [schema.sql](./schema.sql) script. You can rerun it against the same schema.
+2. In the project’s **Connect** or **Settings → API Keys** section, find the Project URL and the public publishable key (older projects can also use the `anon` key). Enter them as `SUPABASE_URL` and `SUPABASE_ANON_KEY` in [config.js](./config.js). Anyone who visits the site can read this file, so use only a public key.
+3. Under **Authentication → Sign In / Providers**, enable **Anonymous Sign-Ins**. To demo email sign-in, also enable **Email** and check that the Magic Link template uses `{{ .ConfirmationURL }}`. Supabase’s built-in email service sends only to team members in the project’s organization and has a low rate limit. To send email to outside guests, configure custom SMTP. [Anonymous sign-in](https://supabase.com/docs/guides/auth/auth-anonymous) | [Email sign-in](https://supabase.com/docs/guides/auth/auth-email-passwordless) | [SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
+4. Under **Authentication → URL Configuration**, set **Site URL** to the main entry point, such as `http://localhost:8000/index.html`. Under **Redirect URLs**, add that entry point and `http://localhost:8000/index.html?returnTo=*` to preserve QR code destinations. For a different host, port, or subdirectory, use the corresponding URLs for both entries. For live QR codes, use an HTTPS URL that phones can reach. The app’s email redirect preserves the QR code or upload route. [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
+5. Refresh the page, sign in as a guest, and publish a photo you have permission to share publicly. In a second browser, check that the public room updates automatically. Once published, the photo and its content are publicly accessible. Anonymous identities depend on the session and usually cannot be recovered after signing out or clearing browser data.
 
-部署选项（本仓库仅提供说明）：可把这六个文件所在目录作为静态站点根目录交给 Surge、Netlify Drop 或 Vercel，选择纯静态站点、留空构建命令。
+This repository provides deployment instructions only. To deploy, use the directory containing these six files as the static site root on Surge, Netlify Drop, or Vercel. Choose a static site and leave the build command blank.
 
-## 房间链接
+## Room links
 
-| 地址 | 内容 |
+| URL | Content |
 | --- | --- |
-| `index.html#/` | 所有人上传的藏品 |
-| `index.html#/room/<user_id>` | 按 `user_id` 筛选，显示此房主亲自上传的藏品 |
-| `index.html#/room/<room_owner_id>/contributions` | 按 `room_owner_id` 筛选，显示投到此房间的全部藏品 |
-| `index.html#/share/<room_owner_id>` | 复制两种浏览链接，生成房间投稿二维码 |
-| `index.html#/qr/<room_owner_id>` | 登录后向指定房间投稿，发布后打开该房间展陈 |
+| `index.html#/` | Items uploaded by anyone |
+| `index.html#/room/<user_id>` | Items uploaded by this room’s owner, filtered by `user_id` |
+| `index.html#/room/<room_owner_id>/contributions` | All items contributed to this room, filtered by `room_owner_id` |
+| `index.html#/share/<room_owner_id>` | Copy both browsing links and generate a QR code for room contributions |
+| `index.html#/qr/<room_owner_id>` | Sign in to contribute to the specified room, then open its exhibit after publishing |
 
-`user_id` 永远是上传者，`room_owner_id` 是收录藏品的房间。房间 ID 必须对应已存在的 Auth 用户，持有链接的已登录访客可以投稿。这样扫码访客可直接参与，房间无需预先配置成员或邀请名单。上传者可以通过 API 修改自己的名字和故事或删除自己的记录，房主也只能操作自己上传的记录。`collection-photos` 是公开 bucket，支持 JPG、PNG、WebP，单图最多 5 MiB。照片在浏览器压缩，最长边最多 1200 像素。
+`user_id` always identifies the uploader, and `room_owner_id` identifies the room that holds the item. Room IDs must match existing Auth users. Signed-in guests with the link can contribute. Guests who scan the QR code can participate directly, with no need to set up room membership or an invitation list. Through the API, uploaders can edit the names and stories of their own items or delete their own records. Room owners can also manage only the records they uploaded. `collection-photos` is a public bucket that accepts JPG, PNG, and WebP images up to 5 MiB each. The browser compresses photos to at most 1200 pixels on the longest side.
 
-## 用第二个账号验证 RLS
+## Verify RLS with a second account
 
-以下验证针对已接入的 Supabase 项目。本地演示使用浏览器存储。
+These checks apply to a connected Supabase project. The local demo uses browser storage.
 
-1. 浏览器 A 匿名登录，上传一件标明「示例」的藏品，记录藏品 UUID。在 A 的开发者工具网络面板中，可从对 `rest/v1/items` 的 POST 请求体读取 `id`。同时记录 A 的用户 UUID 和 `image_path`。
-2. 在另一个浏览器或隐身窗口 B 打开同一项目页面。登录前可以看到 A 的藏品；登录后用 A 的扫码入口投稿。确认 B 的记录用自己的 `user_id`、A 的 `room_owner_id`，并出现在 A 的「房间展陈」。
-3. 在 B 的控制台运行下面的代码，把 `<A 的藏品 UUID>` 改为第 1 步获取的值。B 的 Supabase 请求应返回错误或零行。刷新 A 的房间确认名字未改变。可以用 B 自己的藏品 UUID 重试，预期返回一行。
+1. In browser A, sign in anonymously and upload an item labeled “Example.” Record the item UUID. In the browser’s developer tools, find `id` in the POST request body for `rest/v1/items` in the Network panel. Also record A’s user UUID and `image_path`.
+2. Open the same project page in a second browser or incognito window B. A’s item should be visible before signing in. Sign in and contribute through A’s QR code link. Confirm that B’s record uses B’s `user_id` and A’s `room_owner_id`, and appears in A’s Room Exhibit.
+3. Run the code below in B’s console, replacing `<item UUID from A>` with the value from step 1. B’s Supabase request should return an error or zero rows. Refresh A’s room to confirm the name stayed the same. You can retry with B’s own item UUID and expect one row.
 
 ```js
 const { SUPABASE_URL, SUPABASE_ANON_KEY } = await import('./config.js');
 const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const aItem = '<A 的藏品 UUID>';
+const aItem = '<item UUID from A>';
 const { data, error } = await db.from('items')
-  .update({ name: '示例：RLS 测试' })
+  .update({ name: 'Example: RLS test' })
   .eq('id', aItem)
   .select('id');
 console.log({ data, error });
 ```
 
-4. 可以在 B 用同样的 `.eq('id', aItem).select('id')` 测试 `.delete()`，预期零行或错误。B 若尝试用 A 的用户 UUID 作为 `user_id` 插入记录，或把照片上传到 A 的对象前缀，应被拒绝。请使用浏览器会话执行上述测试，SQL Editor 的管理员角色会绕过 RLS。
+4. In B, you can also test `.delete()` with the same `.eq('id', aItem).select('id')` and expect zero rows or an error. If B tries to insert a record with A’s user UUID as `user_id` or upload a photo to A’s object prefix, the request should be denied. Run these tests in a browser session because the SQL Editor’s admin role bypasses RLS.
 
-## 骨架范围
+## Starter app scope
 
-- 应用界面支持上传和浏览。编辑、删除通过 Supabase API 测试。
-- 发图和写入记录是两个请求。同一页面保留未完成的投稿和 ID 以便重试；中途关闭页面或修改草稿，已上传的照片可能需要管理员清理。通过 API 删除记录时也需要另行清理照片。
-- 原图支持浏览器可解码的 JPG、PNG 和 WebP。手机上的 HEIC 可先转为 JPG。
-- 若要跨设备体验投稿，各设备需要能访问同一个站点和 Supabase 项目。本地演示模式的照片只在当前浏览器数据区内共享。
+- The app UI supports uploading and browsing. Editing and deleting are tested through the Supabase API.
+- Uploading a photo and writing its record are separate requests. The page retains the unfinished submission and its ID so you can retry. If you close the page or change the draft partway through, an administrator may need to clean up uploaded photos. Deleting a record through the API also requires removing its photo separately.
+- Source photos can be JPG, PNG, or WebP as long as the browser can decode them. On phones, you can convert HEIC photos to JPG first.
+- To try contributions across devices, each device needs access to the same site and Supabase project. In local demo mode, photos are shared only within the current browser’s storage.

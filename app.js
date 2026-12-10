@@ -31,6 +31,7 @@ let qrRequest = 0;
 let previewUrl;
 let pendingItem;
 let publishing = false;
+let publishedDestination;
 
 function uuid() {
   if (crypto.randomUUID) return crypto.randomUUID();
@@ -159,7 +160,8 @@ function renderItems() {
   const { mode, owner } = route;
   const visible = items.filter((item) => mode === 'public' ||
     (mode === 'personal' ? item.user_id : item.room_owner_id) === owner);
-  $('item-count').textContent = hasLoaded ? visible.length + ' items' : '';
+  const count = visible.length;
+  $('item-count').textContent = hasLoaded ? count + (count === 1 ? ' item' : ' items') : '';
   $('room-empty').hidden = visible.length > 0;
   $('empty-title').textContent = loadFailed ? 'Unable to load items right now' : hasLoaded ? 'No items here yet' : 'Loading items';
   $('empty-text').textContent = loadFailed ? 'We’ll retry automatically when the connection returns.' :
@@ -474,9 +476,13 @@ async function publish(event) {
     $('upload-form').reset();
     resetPreview();
     feedback('upload-status');
-    feedback('notice', 'Item published.');
     refresh();
-    if (location.hash === initialHash) location.hash = route.owner ? collectionRoute(owner) : '#/';
+    if (location.hash === initialHash) {
+      publishedDestination = route.owner ? collectionRoute(owner) : '#/';
+      location.hash = publishedDestination;
+    } else {
+      feedback('notice', 'Item published.');
+    }
   } catch (error) {
     const message = error.name === 'QuotaExceededError'
       ? 'Browser storage is full. Clear this site’s demo data to continue uploading.'
@@ -613,6 +619,8 @@ for (const button of document.querySelectorAll('[data-close]')) {
   button.addEventListener('click', () => button.closest('dialog').close());
 }
 window.addEventListener('hashchange', () => {
+  feedback('notice', location.hash === publishedDestination ? 'Item published.' : '');
+  publishedDestination = undefined;
   if ($('detail-dialog').open) $('detail-dialog').close();
   renderRoute();
   window.scrollTo(0, 0);
