@@ -5,7 +5,6 @@ const QR_CDN = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm';
 const BUCKET = 'collection-photos';
 const DEMO_USER = 'collection-room:v1:user';
 const DEMO_ITEM = 'collection-room:v1:item:';
-const DEMO_EMAIL = 'collection-room:v1:email:';
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 const MiB = 1024 * 1024;
 const demo = !SUPABASE_URL.trim() || !SUPABASE_ANON_KEY.trim();
@@ -16,7 +15,6 @@ const dateTimes = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeStyle: 
 
 let supabase;
 let bucket;
-let ready = false;
 let user = null;
 let items = [];
 let hasLoaded = false;
@@ -43,7 +41,8 @@ function uuid() {
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
 }
 
-function readRoute(hash = location.hash) {
+function readRoute() {
+  const { hash } = location;
   if (!hash || hash === '#/') return { view: 'room', mode: 'public' };
   if (hash === '#/mine') return { view: 'mine' };
   if (hash === '#/upload') return { view: 'upload' };
@@ -92,19 +91,12 @@ function renderNavigation() {
 }
 
 function renderIdentity() {
-  $('sign-in').hidden = !ready || Boolean(user);
-  $('sign-out').hidden = !ready || !user;
-  $('auth-status').textContent = user
-    ? 'Signed in \u00B7 ' + (user.email || 'Guest ' + user.id.slice(0, 8))
-    : 'Signed out';
-  $('auth-status').title = $('auth-status').textContent;
   if (!route) return;
   if (route.view === 'mine' || route.view === 'room') renderRoute();
   else {
     renderNavigation();
     if (route.view === 'upload') renderUpload();
   }
-  if (user && $('auth-dialog').open) $('auth-dialog').close();
 }
 
 function renderRoute() {
@@ -278,67 +270,6 @@ function subscribe() {
   }, 5000);
 }
 
-function showLogin() {
-  if (!ready || user || $('auth-dialog').open) return;
-  feedback('login-status');
-  $('auth-dialog').showModal();
-}
-
-function saveDemoUser(email = '') {
-  const emailKey = DEMO_EMAIL + email.toLowerCase();
-  const id = (email && localStorage.getItem(emailKey)) || uuid();
-  if (email) localStorage.setItem(emailKey, id);
-  user = { id, email, is_anonymous: !email };
-  localStorage.setItem(DEMO_USER, JSON.stringify(user));
-  renderIdentity();
-}
-
-async function signIn(email) {
-  const buttons = [$('anonymous-login'), $('email-login')];
-  buttons.forEach((button) => { button.disabled = true; });
-  feedback('login-status', email && !demo ? 'Sending sign-in link…' : 'Signing in…');
-  try {
-    if (demo) {
-      saveDemoUser(email);
-    } else if (email) {
-      const redirect = pageUrl('');
-      if (location.hash && location.hash !== '#/') redirect.searchParams.set('returnTo', location.hash);
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: { emailRedirectTo: redirect.href },
-      });
-      if (error) throw error;
-      feedback('login-status', 'Sign-in link sent. Check your email.');
-    } else {
-      const { error } = await supabase.auth.signInAnonymously();
-      if (error) throw error;
-    }
-  } catch (error) {
-    feedback('login-status', 'Sign-in failed. ' + error.message, true);
-  } finally {
-    buttons.forEach((button) => { button.disabled = false; });
-  }
-}
-
-async function signOut() {
-  $('sign-out').disabled = true;
-  feedback('notice');
-  try {
-    if (demo) {
-      localStorage.removeItem(DEMO_USER);
-      user = null;
-      renderIdentity();
-    } else {
-      const { error } = await supabase.auth.signOut({ scope: 'local' });
-      if (error) throw error;
-    }
-  } catch (error) {
-    feedback('notice', 'Sign-out failed. ' + error.message, true);
-  } finally {
-    $('sign-out').disabled = false;
-  }
-}
-
 function renderUpload() {
   const invited = Boolean(route.owner);
   const destination = route.owner || user?.id;
@@ -348,9 +279,7 @@ function renderUpload() {
     : 'Your item will appear in your room and in the Public Room.';
   $('upload-back').href = invited ? collectionRoute(destination) : '#/';
   $('upload-back').textContent = invited ? 'Back to Room Exhibit' : 'Back to Public Room';
-  $('upload-form').hidden = !user;
-  $('upload-gate').hidden = Boolean(user);
-  $('upload-login').disabled = !ready;
+  $('publish').disabled = !user || publishing;
 }
 
 function resetPreview() {
@@ -470,7 +399,7 @@ async function publish(event) {
         blob, file, attempted: false,
       };
     }
-    if (user?.id !== author) throw new Error('Your sign-in status changed. Sign in again to publish.');
+    if (user?.id !== author) throw new Error('Your session changed. Reload the page and try again.');
     await saveItem(pendingItem);
     pendingItem = undefined;
     $('upload-form').reset();
@@ -491,6 +420,7 @@ async function publish(event) {
   } finally {
     publishing = false;
     controls.forEach((control) => { control.disabled = false; });
+    $('publish').disabled = !user;
   }
 }
 
@@ -505,7 +435,7 @@ async function renderShare() {
   $('qr-url').value = target;
   $('qr-entry').href = target;
   $('qr-note').textContent = demo ? 'Demo data is saved in this browser. Adding items from other devices requires Supabase.' :
-    'Guests can open the upload page, sign in, and add an item.';
+    'Guests can open the upload page and add an item.';
   $('qr-image').hidden = true;
   feedback('qr-status', 'Generating QR code…');
   feedback('copy-status');
@@ -541,15 +471,28 @@ async function copyLink(id) {
   }
 }
 
+async function getSupabaseUser() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  if (data.session) return data.session.user;
+
+  const { data: guest, error: guestError } = await supabase.auth.signInAnonymously();
+  if (guestError) throw guestError;
+  return guest.session.user;
+}
+
 async function initialize() {
   $('demo-banner').hidden = !demo;
-  $('auth-demo-note').hidden = !demo;
   renderRoute();
   renderSync();
 
   try {
     if (demo) {
       user = readDemoUser();
+      if (!user) {
+        user = { id: uuid() };
+        localStorage.setItem(DEMO_USER, JSON.stringify(user));
+      }
       window.addEventListener('storage', (event) => {
         if (!event.key || event.key === DEMO_USER) {
           user = readDemoUser();
@@ -558,53 +501,37 @@ async function initialize() {
         if (!event.key || event.key.startsWith(DEMO_ITEM)) refresh();
       });
     } else {
-      const query = new URLSearchParams(location.search);
-      const callbackHash = new URLSearchParams(location.hash.slice(1));
-      const returnTo = query.get('returnTo');
-      const callbackError = callbackHash.get('error_description') || query.get('error_description');
       const { createClient } = await import(SUPABASE_CDN);
-      supabase = createClient(SUPABASE_URL.trim(), SUPABASE_ANON_KEY.trim(), {
-        auth: { flowType: 'implicit', detectSessionInUrl: true },
+      const projectUrl = SUPABASE_URL.trim();
+      supabase = createClient(projectUrl, SUPABASE_ANON_KEY.trim(), {
+        auth: { detectSessionInUrl: false },
       });
       bucket = supabase.storage.from(BUCKET);
-      const { data, error } = await supabase.auth.getSession();
-      user = data?.session?.user || null;
-      if (returnTo || callbackHash.has('access_token') || callbackError) {
-        query.delete('returnTo');
-        query.delete('error');
-        query.delete('error_code');
-        query.delete('error_description');
-        const search = query.size ? '?' + query.toString() : '';
-        const destination = returnTo?.startsWith('#/') && readRoute(returnTo).view !== 'missing' ? returnTo : '#/';
-        history.replaceState(null, '', location.pathname + search + destination);
-        renderRoute();
+      try {
+        // Avoid creating two guest accounts when tabs open together.
+        user = navigator.locks
+          ? await navigator.locks.request('collection-room:guest:' + projectUrl, getSupabaseUser)
+          : await getSupabaseUser();
+      } catch (error) {
+        feedback('session-error', 'Unable to start your session. Reload the page to try again. ' + error.message, true);
       }
-      if (error || callbackError) feedback('notice', 'Unable to restore your session. ' + (callbackError || error.message), true);
       supabase.auth.onAuthStateChange((_event, session) => {
         user = session?.user || null;
+        if (user) feedback('session-error');
         renderIdentity();
       });
       subscribe();
     }
-    ready = true;
     renderIdentity();
     refresh();
   } catch (error) {
-    $('auth-status').textContent = 'Sign-in temporarily unavailable';
-    feedback('notice', 'Startup failed. ' + error.message, true);
+    feedback('session-error', 'Startup failed. Reload the page to try again. ' + error.message, true);
     loadFailed = true;
     renderItems();
     renderSync();
   }
 }
 
-for (const id of ['sign-in', 'upload-login', 'mine-login']) $(id).addEventListener('click', showLogin);
-$('anonymous-login').addEventListener('click', () => signIn());
-$('email-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  signIn($('email').value.trim());
-});
-$('sign-out').addEventListener('click', signOut);
 $('photo').addEventListener('change', updatePreview);
 $('photo-preview').addEventListener('error', () => {
   resetPreview();
