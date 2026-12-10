@@ -11,8 +11,8 @@ const MiB = 1024 * 1024;
 const demo = !SUPABASE_URL.trim() || !SUPABASE_ANON_KEY.trim();
 const $ = (id) => document.getElementById(id);
 const views = ['room', 'upload', 'share', 'mine', 'missing'];
-const dates = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' });
-const dateTimes = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeStyle: 'short' });
+const dates = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short', day: 'numeric' });
+const dateTimes = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeStyle: 'short' });
 
 let supabase;
 let bucket;
@@ -62,7 +62,7 @@ const personalRoute = (owner) => '#/room/' + owner;
 const collectionRoute = (owner) => personalRoute(owner) + '/contributions';
 const shareRoute = (owner) => '#/share/' + owner;
 const qrRoute = (owner) => '#/qr/' + owner;
-const authorLabel = (id) => '藏友 · ' + id.slice(0, 8);
+const authorLabel = (id) => 'Collector \u00B7 ' + id.slice(0, 8);
 
 function pageUrl(hash) {
   return new URL('index.html' + hash, location.href);
@@ -94,8 +94,8 @@ function renderIdentity() {
   $('sign-in').hidden = !ready || Boolean(user);
   $('sign-out').hidden = !ready || !user;
   $('auth-status').textContent = user
-    ? '已登录 · ' + (user.email || '访客 ' + user.id.slice(0, 8))
-    : '未登录';
+    ? 'Signed in \u00B7 ' + (user.email || 'Guest ' + user.id.slice(0, 8))
+    : 'Signed out';
   $('auth-status').title = $('auth-status').textContent;
   if (!route) return;
   if (route.view === 'mine' || route.view === 'room') renderRoute();
@@ -124,13 +124,13 @@ function renderRoute() {
 function renderRoom() {
   const { owner, mode } = route;
   const mine = owner && owner === user?.id;
-  $('room-context').textContent = owner ? authorLabel(owner) : '多人收藏';
-  $('room-title').textContent = mode === 'public' ? '公共房间' :
-    mode === 'collection' ? '房间展陈' : mine ? '我的房间' : '个人房间';
+  $('room-context').textContent = owner ? authorLabel(owner) : 'Shared Collection';
+  $('room-title').textContent = mode === 'public' ? 'Public Room' :
+    mode === 'collection' ? 'Room Exhibit' : mine ? 'My Room' : 'Personal Room';
   const descriptions = {
-    public: '浏览大家带来的藏品，打开一件看看它的故事。',
-    personal: '这里展示房主亲自上传的藏品。',
-    collection: '这里展示投到这个房间的藏品，包括访客从扫码入口带来的投稿。',
+    public: 'Browse items people have shared. Open one to read its story.',
+    personal: 'See the items uploaded by the room owner.',
+    collection: 'See all items added to this room, including contributions guests made via the QR code.',
   };
   $('room-description').textContent = descriptions[mode];
   $('room-upload').href = owner && !mine ? qrRoute(owner) : '#/upload';
@@ -159,11 +159,11 @@ function renderItems() {
   const { mode, owner } = route;
   const visible = items.filter((item) => mode === 'public' ||
     (mode === 'personal' ? item.user_id : item.room_owner_id) === owner);
-  $('item-count').textContent = hasLoaded ? visible.length + ' 件' : '';
+  $('item-count').textContent = hasLoaded ? visible.length + ' items' : '';
   $('room-empty').hidden = visible.length > 0;
-  $('empty-title').textContent = loadFailed ? '暂时无法读取藏品' : hasLoaded ? '这里还没有藏品' : '正在读取藏品';
-  $('empty-text').textContent = loadFailed ? '恢复连接后会自动再试。' :
-    hasLoaded ? '添加一件藏品，为房间留下一段故事。' : '';
+  $('empty-title').textContent = loadFailed ? 'Unable to load items right now' : hasLoaded ? 'No items here yet' : 'Loading items';
+  $('empty-text').textContent = loadFailed ? 'We’ll retry automatically when the connection returns.' :
+    hasLoaded ? 'Add an item and leave a story in the room.' : '';
 
   const fingerprint = JSON.stringify(visible.map(({ id, name, story, user_id, room_owner_id, created_at }) =>
     [id, name, story, user_id, room_owner_id, created_at]));
@@ -199,14 +199,14 @@ function openDetail(id) {
   setTime($('detail-time'), item.created_at, dateTimes);
   $('detail-room-row').hidden = item.room_owner_id === item.user_id;
   $('detail-room').href = collectionRoute(item.room_owner_id);
-  $('detail-room').textContent = authorLabel(item.room_owner_id) + ' 的房间';
+  $('detail-room').textContent = authorLabel(item.room_owner_id) + '’s Room';
   if (!$('detail-dialog').open) $('detail-dialog').showModal();
 }
 
 function renderSync() {
   $('sync-state').dataset.live = String(live && !loadFailed);
-  $('sync-state').textContent = demo ? (loadFailed ? '本地存储不可用' : '标签页实时同步') :
-    live && !loadFailed ? '实时更新' : '等待同步';
+  $('sync-state').textContent = demo ? (loadFailed ? 'Local storage unavailable' : 'Live sync across tabs') :
+    live && !loadFailed ? 'Live updates' : 'Waiting to sync';
 }
 
 function localItems() {
@@ -294,7 +294,7 @@ function saveDemoUser(email = '') {
 async function signIn(email) {
   const buttons = [$('anonymous-login'), $('email-login')];
   buttons.forEach((button) => { button.disabled = true; });
-  feedback('login-status', email && !demo ? '正在发送登录链接…' : '正在登录…');
+  feedback('login-status', email && !demo ? 'Sending sign-in link…' : 'Signing in…');
   try {
     if (demo) {
       saveDemoUser(email);
@@ -306,13 +306,13 @@ async function signIn(email) {
         options: { emailRedirectTo: redirect.href },
       });
       if (error) throw error;
-      feedback('login-status', '登录链接已发送，请查收邮件。');
+      feedback('login-status', 'Sign-in link sent. Check your email.');
     } else {
       const { error } = await supabase.auth.signInAnonymously();
       if (error) throw error;
     }
   } catch (error) {
-    feedback('login-status', '登录失败。' + error.message, true);
+    feedback('login-status', 'Sign-in failed. ' + error.message, true);
   } finally {
     buttons.forEach((button) => { button.disabled = false; });
   }
@@ -331,7 +331,7 @@ async function signOut() {
       if (error) throw error;
     }
   } catch (error) {
-    feedback('notice', '退出失败。' + error.message, true);
+    feedback('notice', 'Sign-out failed. ' + error.message, true);
   } finally {
     $('sign-out').disabled = false;
   }
@@ -340,12 +340,12 @@ async function signOut() {
 function renderUpload() {
   const invited = Boolean(route.owner);
   const destination = route.owner || user?.id;
-  $('upload-context').textContent = invited ? '扫码投稿' : '发布藏品';
+  $('upload-context').textContent = invited ? 'QR Code Contribution' : 'Publish Item';
   $('upload-destination').textContent = invited
-    ? '投稿房间 · ' + authorLabel(destination)
-    : '发布到自己的房间，同时在公共房间展出。';
+    ? 'Contributing to ' + authorLabel(destination)
+    : 'Your item will appear in your room and in the Public Room.';
   $('upload-back').href = invited ? collectionRoute(destination) : '#/';
-  $('upload-back').textContent = invited ? '返回房间展陈' : '返回公共房间';
+  $('upload-back').textContent = invited ? 'Back to Room Exhibit' : 'Back to Public Room';
   $('upload-form').hidden = !user;
   $('upload-gate').hidden = Boolean(user);
   $('upload-login').disabled = !ready;
@@ -366,7 +366,7 @@ function updatePreview() {
   if (!file) return;
   if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 24 * MiB) {
     $('photo').value = '';
-    feedback('upload-status', '请选择 24 MiB 以内的 JPG、PNG 或 WebP 照片。', true);
+    feedback('upload-status', 'Choose a JPG, PNG, or WebP photo up to 24 MiB.', true);
     return;
   }
   feedback('upload-status');
@@ -379,7 +379,7 @@ function updatePreview() {
 
 async function compressPhoto(file) {
   const image = await createImageBitmap(file).catch(() => {
-    throw new Error('无法读取这张照片，请换一张 JPG、PNG 或 WebP 照片。');
+    throw new Error('Unable to read this photo. Try another JPG, PNG, or WebP photo.');
   });
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d', { alpha: false });
@@ -400,7 +400,7 @@ async function compressPhoto(file) {
         if (blob && blob.size <= limit) return blob;
       }
     }
-    throw new Error('照片压缩后仍然过大，请换一张尺寸较小的照片。');
+    throw new Error('The photo is still too large after compression. Choose one with smaller dimensions.');
   } finally {
     image.close();
   }
@@ -449,13 +449,13 @@ async function publish(event) {
   const file = $('photo').files[0];
   const initialHash = location.hash;
   if (!name || !story || !file) {
-    feedback('upload-status', '请填写藏品名字、故事，并选择一张照片。', true);
+    feedback('upload-status', 'Enter an item name and story, and choose a photo.', true);
     return;
   }
   publishing = true;
   const controls = Array.from($('upload-form').elements);
   controls.forEach((control) => { control.disabled = true; });
-  feedback('upload-status', '正在压缩照片并发布…');
+  feedback('upload-status', 'Compressing photo and publishing…');
   try {
     if (!pendingItem || pendingItem.file !== file || pendingItem.name !== name || pendingItem.story !== story ||
         pendingItem.user_id !== author || pendingItem.room_owner_id !== owner) {
@@ -468,19 +468,19 @@ async function publish(event) {
         blob, file, attempted: false,
       };
     }
-    if (user?.id !== author) throw new Error('登录状态已更改，请重新登录后发布。');
+    if (user?.id !== author) throw new Error('Your sign-in status changed. Sign in again to publish.');
     await saveItem(pendingItem);
     pendingItem = undefined;
     $('upload-form').reset();
     resetPreview();
     feedback('upload-status');
-    feedback('notice', '藏品已发布。');
+    feedback('notice', 'Item published.');
     refresh();
     if (location.hash === initialHash) location.hash = route.owner ? collectionRoute(owner) : '#/';
   } catch (error) {
     const message = error.name === 'QuotaExceededError'
-      ? '浏览器的本地存储已满。清理此站点的演示数据后可以继续上传。'
-      : '发布失败。' + error.message;
+      ? 'Browser storage is full. Clear this site’s demo data to continue uploading.'
+      : 'Publishing failed. ' + error.message;
     feedback('upload-status', message, true);
   } finally {
     publishing = false;
@@ -498,10 +498,10 @@ async function renderShare() {
   $('collection-url').value = pageUrl(collectionRoute(owner)).href;
   $('qr-url').value = target;
   $('qr-entry').href = target;
-  $('qr-note').textContent = demo ? '演示数据保存在当前浏览器。跨设备投稿需接入 Supabase。' :
-    '打开入口后，访客可登录并上传一件藏品。';
+  $('qr-note').textContent = demo ? 'Demo data is saved in this browser. Adding items from other devices requires Supabase.' :
+    'Guests can open the upload page, sign in, and add an item.';
   $('qr-image').hidden = true;
-  feedback('qr-status', '正在生成二维码…');
+  feedback('qr-status', 'Generating QR code…');
   feedback('copy-status');
   feedback('qr-copy-status');
   try {
@@ -515,7 +515,7 @@ async function renderShare() {
     feedback('qr-status');
   } catch {
     if (request === qrRequest && route.view === 'share') {
-      feedback('qr-status', '二维码加载失败，仍可复制入口链接。', true);
+      feedback('qr-status', 'Unable to load the QR code. You can still copy the upload link.', true);
     }
   }
 }
@@ -526,12 +526,12 @@ async function copyLink(id) {
   try {
     if (!navigator.clipboard) throw new Error('Clipboard unavailable');
     await navigator.clipboard.writeText(field.value);
-    feedback(status, '链接已复制。');
+    feedback(status, 'Link copied.');
   } catch {
     field.focus();
     field.select();
     const copied = document.execCommand('copy');
-    feedback(status, copied ? '链接已复制。' : '链接已选中，请手动复制。');
+    feedback(status, copied ? 'Link copied.' : 'Link selected. Copy it manually.');
   }
 }
 
@@ -573,7 +573,7 @@ async function initialize() {
         history.replaceState(null, '', location.pathname + search + destination);
         renderRoute();
       }
-      if (error || callbackError) feedback('notice', '无法恢复登录。' + (callbackError || error.message), true);
+      if (error || callbackError) feedback('notice', 'Unable to restore your session. ' + (callbackError || error.message), true);
       supabase.auth.onAuthStateChange((_event, session) => {
         user = session?.user || null;
         renderIdentity();
@@ -584,8 +584,8 @@ async function initialize() {
     renderIdentity();
     refresh();
   } catch (error) {
-    $('auth-status').textContent = '登录服务暂不可用';
-    feedback('notice', '初始化失败。' + error.message, true);
+    $('auth-status').textContent = 'Sign-in temporarily unavailable';
+    feedback('notice', 'Startup failed. ' + error.message, true);
     loadFailed = true;
     renderItems();
     renderSync();
@@ -603,7 +603,7 @@ $('photo').addEventListener('change', updatePreview);
 $('photo-preview').addEventListener('error', () => {
   resetPreview();
   $('photo').value = '';
-  feedback('upload-status', '无法预览这张照片，请换一张照片。', true);
+  feedback('upload-status', 'Unable to preview this photo. Choose another one.', true);
 });
 $('upload-form').addEventListener('submit', publish);
 for (const button of document.querySelectorAll('[data-copy]')) {

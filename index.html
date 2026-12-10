@@ -1,37 +1,37 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="浏览、分享并共同布置收藏房间。">
+  <meta name="description" content="Browse, share, and arrange collection rooms together.">
   <meta name="theme-color" content="#f7f4ed">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
-  <title>多人收藏房间</title>
+  <title>Shared Collection Room</title>
 </head>
 <body>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="wordmark" href="#/" aria-label="多人收藏房间首页">
-        <span class="door-mark" aria-hidden="true"></span><span>收藏房间</span>
+      <a class="wordmark" href="#/" aria-label="Shared Collection Room home">
+        <span class="door-mark" aria-hidden="true"></span><span>Collection Room</span>
       </a>
-      <nav aria-label="主导航">
-        <a id="nav-public" href="#/">公共房间</a>
-        <a id="nav-mine" href="#/mine">我的房间</a>
+      <nav aria-label="Main navigation">
+        <a id="nav-public" href="#/">Public Room</a>
+        <a id="nav-mine" href="#/mine">My Room</a>
       </nav>
       <div class="session">
-        <span id="auth-status">正在检查登录状态</span>
-        <button id="sign-in" class="button compact" type="button" hidden>登录</button>
-        <button id="sign-out" class="button compact" type="button" hidden>退出</button>
+        <span id="auth-status">Checking sign-in status</span>
+        <button id="sign-in" class="button compact" type="button" hidden>Sign in</button>
+        <button id="sign-out" class="button compact" type="button" hidden>Sign out</button>
       </div>
     </div>
   </header>
 
   <main class="shell" id="main">
     <div class="mode-line" id="demo-banner" hidden>
-      <span class="mode-tag">本地演示模式</span>
-      <span>藏品保存在此浏览器，同地址标签页实时同步。</span>
+      <span class="mode-tag">Local Demo Mode</span>
+      <span>Items are saved in this browser and sync live across tabs open to the same address.</span>
     </div>
     <p class="notice" id="notice" role="status" hidden></p>
 
@@ -39,23 +39,23 @@
       <div class="room-intro">
         <div class="room-heading">
           <p class="kicker" id="room-context"></p>
-          <h1 id="room-title">公共房间</h1>
+          <h1 id="room-title">Public Room</h1>
           <p class="lede" id="room-description"></p>
           <div class="actions">
-            <a class="button primary" id="room-upload" href="#/upload"><span aria-hidden="true">＋</span> 添加藏品</a>
-            <a class="button" id="room-share" href="#/mine">分享与二维码</a>
+            <a class="button primary" id="room-upload" href="#/upload"><span aria-hidden="true">＋</span> Add an Item</a>
+            <a class="button" id="room-share" href="#/mine">Share &amp; QR Code</a>
           </div>
         </div>
         <div class="room-illustration" aria-hidden="true">
           <i class="alcove"></i><i class="picture-frame"></i><i class="vase"></i><i class="shelf"></i>
         </div>
       </div>
-      <div class="room-tabs" id="room-tabs" aria-label="房间视图" hidden>
-        <a id="personal-tab">房主上传</a>
-        <a id="collection-tab">房间展陈</a>
+      <div class="room-tabs" id="room-tabs" aria-label="Room views" hidden>
+        <a id="personal-tab">Owner Uploads</a>
+        <a id="collection-tab">Room Exhibit</a>
       </div>
       <div class="shelf-heading">
-        <div><h2>藏品</h2><span id="item-count"></span></div>
+        <div><h2>Items</h2><span id="item-count"></span></div>
         <span class="sync-state" id="sync-state" role="status"></span>
       </div>
       <div id="item-grid" class="item-grid"></div>
@@ -67,77 +67,77 @@
     </section>
 
     <section id="upload-view" class="subpage" aria-labelledby="upload-title" hidden>
-      <a class="back-link" id="upload-back" href="#/">返回公共房间</a>
+      <a class="back-link" id="upload-back" href="#/">Back to Public Room</a>
       <div class="subpage-title">
         <p class="kicker" id="upload-context"></p>
-        <h1 id="upload-title">添加藏品</h1>
+        <h1 id="upload-title">Add an Item</h1>
         <p class="lede" id="upload-destination"></p>
       </div>
       <div class="panel auth-gate" id="upload-gate" hidden>
-        <h2>登录后添加藏品</h2>
-        <p id="gate-description">可使用访客身份，也可以通过邮箱登录。</p>
-        <button class="button primary" id="upload-login" type="button">选择登录方式</button>
+        <h2>Sign in to add an item</h2>
+        <p id="gate-description">Sign in as a guest or with email.</p>
+        <button class="button primary" id="upload-login" type="button">Choose how to sign in</button>
       </div>
       <form class="panel upload-layout" id="upload-form" hidden>
         <div class="photo-field">
-          <label class="field-label" for="photo">藏品照片</label>
+          <label class="field-label" for="photo">Item photo</label>
           <label class="photo-picker" for="photo">
-            <img id="photo-preview" alt="待上传的藏品照片" hidden>
+            <img id="photo-preview" alt="Preview of the item photo" hidden>
             <span id="photo-placeholder">
               <span class="photo-icon" aria-hidden="true">＋</span>
-              <strong>选择一张照片</strong>
-              <small>JPG、PNG、WebP · 原图不超过 24 MiB</small>
+              <strong>Choose a photo</strong>
+              <small>JPG, PNG, or WebP &#183; Up to 24 MiB before compression</small>
             </span>
           </label>
           <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
           <small class="photo-name" id="photo-name"></small>
         </div>
         <div class="upload-fields">
-          <label class="field-label" for="item-name">藏品名字</label>
+          <label class="field-label" for="item-name">Item name</label>
           <input id="item-name" name="name" type="text" maxlength="80" required>
-          <label class="field-label" for="item-story">它的故事</label>
+          <label class="field-label" for="item-story">Its story</label>
           <textarea id="item-story" name="story" rows="5" maxlength="600" required></textarea>
-          <p class="form-note">发布后，照片和故事会在公共房间中显示。</p>
-          <button class="button primary" id="publish" type="submit">发布藏品</button>
+          <p class="form-note">Once published, the photo and story will appear in the Public Room.</p>
+          <button class="button primary" id="publish" type="submit">Publish Item</button>
           <p class="form-status" id="upload-status" role="status" hidden></p>
         </div>
       </form>
     </section>
 
     <section id="share-view" class="subpage" aria-labelledby="share-title" hidden>
-      <a class="back-link" id="share-back">返回房间</a>
+      <a class="back-link" id="share-back">Back to Room</a>
       <div class="subpage-title">
         <p class="kicker" id="share-context"></p>
-        <h1 id="share-title">分享房间</h1>
-        <p class="lede">邀请别人来参观，或扫码为房间添一件藏品。</p>
+        <h1 id="share-title">Share Room</h1>
+        <p class="lede">Invite others to visit, or scan the QR code to add an item to the room.</p>
       </div>
       <div class="share-layout">
         <div class="panel share-links">
           <div class="share-block">
-            <h2>个人收藏</h2>
-            <p>浏览房主上传的藏品。</p>
+            <h2>Personal Collection</h2>
+            <p>Browse items uploaded by the room owner.</p>
             <div class="link-field">
-              <input id="room-url" type="url" aria-label="个人房间分享链接" readonly>
-              <button data-copy="room-url" class="button" type="button">复制房间链接</button>
+              <input id="room-url" type="url" aria-label="Personal room share link" readonly>
+              <button data-copy="room-url" class="button" type="button">Copy room link</button>
             </div>
           </div>
           <div class="share-block">
-            <h2>房间展陈</h2>
-            <p>浏览投到此房间的全部藏品，包括访客投稿。</p>
+            <h2>Room Exhibit</h2>
+            <p>Browse all items added to this room, including guest contributions.</p>
             <div class="link-field">
-              <input id="collection-url" type="url" aria-label="房间展陈链接" readonly>
-              <button data-copy="collection-url" class="button" type="button">复制展陈链接</button>
+              <input id="collection-url" type="url" aria-label="Room exhibit link" readonly>
+              <button data-copy="collection-url" class="button" type="button">Copy exhibit link</button>
             </div>
           </div>
           <p id="copy-status" class="form-status" role="status" hidden></p>
         </div>
         <div class="panel qr-panel">
-          <h2>扫码添加藏品</h2>
-          <div class="qr-image"><img id="qr-image" alt="扫码打开此房间的上传入口" hidden><span id="qr-status" role="status"></span></div>
-          <a class="button primary" id="qr-entry">打开扫码入口</a>
+          <h2>Scan to Add an Item</h2>
+          <div class="qr-image"><img id="qr-image" alt="Scan to open the upload page for this room" hidden><span id="qr-status" role="status"></span></div>
+          <a class="button primary" id="qr-entry">Open upload page</a>
           <p id="qr-note" class="form-note"></p>
-          <input id="qr-url" type="url" aria-label="扫码入口链接" readonly>
-          <button data-copy="qr-url" class="button" type="button">复制扫码入口</button>
+          <input id="qr-url" type="url" aria-label="Upload page link" readonly>
+          <button data-copy="qr-url" class="button" type="button">Copy upload link</button>
           <p id="qr-copy-status" class="form-status" role="status" hidden></p>
         </div>
       </div>
@@ -145,47 +145,47 @@
 
     <section id="mine-view" class="subpage" aria-labelledby="mine-title" hidden>
       <div class="subpage-title">
-        <h1 id="mine-title">我的房间</h1>
-        <p class="lede">登录后即可查看、添加和分享你的藏品。</p>
+        <h1 id="mine-title">My Room</h1>
+        <p class="lede">Sign in to view, add, and share your items.</p>
       </div>
-      <button class="button primary" id="mine-login" type="button">登录</button>
+      <button class="button primary" id="mine-login" type="button">Sign in</button>
     </section>
 
     <section id="missing-view" class="subpage" aria-labelledby="missing-title" hidden>
       <div class="subpage-title">
-        <h1 id="missing-title">找不到这个页面</h1>
-        <p class="lede">请检查房间链接是否完整。</p>
+        <h1 id="missing-title">Page not found</h1>
+        <p class="lede">Check that the room link is complete.</p>
       </div>
-      <a class="button" href="#/">返回公共房间</a>
+      <a class="button" href="#/">Back to Public Room</a>
     </section>
   </main>
 
   <dialog id="auth-dialog" class="auth-dialog" aria-labelledby="login-title">
-    <button class="close" data-close type="button" aria-label="关闭登录">×</button>
-    <h2 id="login-title">登录收藏房间</h2>
-    <p>登录后可以发布藏品和分享自己的房间。</p>
-    <button class="button primary" id="anonymous-login" type="button">以访客身份登录</button>
+    <button class="close" data-close type="button" aria-label="Close sign-in dialog">×</button>
+    <h2 id="login-title">Sign in to Collection Room</h2>
+    <p>Sign in to publish items and share your room.</p>
+    <button class="button primary" id="anonymous-login" type="button">Sign in as a guest</button>
     <form id="email-form">
-      <label for="email" class="field-label">邮箱地址</label>
+      <label for="email" class="field-label">Email address</label>
       <input id="email" type="email" autocomplete="email" maxlength="254" required>
-      <button class="button" type="submit" id="email-login">发送邮箱登录链接</button>
+      <button class="button" type="submit" id="email-login">Email me a sign-in link</button>
     </form>
-    <p id="auth-demo-note" class="form-note" hidden>演示模式下，邮箱登录会直接建立本地演示会话。</p>
+    <p id="auth-demo-note" class="form-note" hidden>In demo mode, signing in with email starts a local demo session immediately.</p>
     <p id="login-status" class="form-status" role="status" hidden></p>
   </dialog>
 
   <dialog id="detail-dialog" class="detail-dialog" aria-labelledby="detail-title">
-    <button class="close" data-close type="button" aria-label="关闭藏品详情">×</button>
+    <button class="close" data-close type="button" aria-label="Close item details">×</button>
     <div class="detail-layout">
       <div class="detail-photo"><img id="detail-photo" alt=""></div>
       <div class="detail-copy">
-        <p class="kicker">藏品详情</p>
+        <p class="kicker">Item Details</p>
         <h2 id="detail-title"></h2>
         <p class="detail-story" id="detail-story"></p>
         <dl class="detail-info">
-          <div><dt>上传者</dt><dd><a id="detail-author"></a></dd></div>
-          <div><dt>时间</dt><dd><time id="detail-time"></time></dd></div>
-          <div id="detail-room-row" hidden><dt>收录于</dt><dd><a id="detail-room"></a></dd></div>
+          <div><dt>Uploaded by</dt><dd><a id="detail-author"></a></dd></div>
+          <div><dt>Date and time</dt><dd><time id="detail-time"></time></dd></div>
+          <div id="detail-room-row" hidden><dt>Featured in</dt><dd><a id="detail-room"></a></dd></div>
         </dl>
       </div>
     </div>
